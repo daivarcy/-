@@ -194,7 +194,7 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:-apple-
     <!-- iOS対応: labelでinputを包む方式 -->
     <div class="img-upload-area">
       <label class="img-upload-label" id="imgLabel">
-        <input class="img-file-input" type="file" accept="image/*" capture="environment" id="imgFileInput" onchange="handleImage(event)">
+        <input class="img-file-input" type="file" accept="image/*" id="imgFileInput" onchange="handleImage(event)">
         <img class="img-preview" id="imgPreview" src="" alt="">
         <div class="img-change-overlay" id="imgOverlay">📷 タップして変更</div>
         <div class="img-upload-icon" id="uploadIcon">🖼️</div>
@@ -446,7 +446,6 @@ function replaceFileInput(){
   neo.type='file'; neo.accept='image/*';
   neo.className='img-file-input';
   neo.id='imgFileInput';
-  neo.setAttribute('capture','environment');
   neo.style.cssText = old.style.cssText;
   neo.onchange = handleImage;
   old.parentNode.replaceChild(neo, old);
