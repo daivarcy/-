@@ -356,14 +356,14 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:-apple-
     <input type="hidden" id="editId">
 
     <!-- 画像アップロード -->
-    <div class="img-upload-wrap" id="imgUploadWrap" onclick="document.getElementById('imgFileInput').click()">
+    <div class="img-upload-wrap" id="imgUploadWrap" onclick="resetFileInput();document.getElementById('imgFileInput').click()">
       <img class="img-upload-preview" id="imgPreview" src="" alt="">
       <div class="img-upload-overlay">📷 タップして変更</div>
       <div class="img-upload-icon" id="uploadIcon">🖼️</div>
       <div class="img-upload-txt" id="uploadTxt">商品写真をタップして選択</div>
       <div class="img-upload-sub" id="uploadSub">JPG / PNG / WEBP</div>
     </div>
-    <input type="file" id="imgFileInput" accept="image/*" onchange="handleImage(event)">
+    <input type="file" id="imgFileInput" accept="image/*" onclick="resetFileInput()" onchange="handleImage(event)">
 
     <div class="field">
       <div class="field-label">商品名</div>
@@ -503,7 +503,12 @@ function handleImage(e){
     document.getElementById('imgUploadWrap').classList.add('has-img');
   };
   reader.readAsDataURL(file);
-  e.target.value = '';
+  // valueリセットはclickイベントで行うため、ここでは削除
+}
+
+// 同じファイルを再選択できるよう、クリック時にvalueをリセット
+function resetFileInput(){
+  document.getElementById('imgFileInput').value = '';
 }
 
 // ══════════════════════════════════════
@@ -532,6 +537,7 @@ function saveProduct(){
     saveProducts(products);
     toast('商品を登録しました ✓');
   }
+  currentImageData = null; // 次回登録のためリセット
   showPage('pageProducts', document.querySelectorAll('.tab')[1]);
 }
 
@@ -588,15 +594,23 @@ function showQR(id){
   const prod = loadProducts().find(p=>p.id===id);
   if(!prod) return;
   document.getElementById('qrModalName').textContent = prod.name;
-
-  // QRコードにはアプリURL + 商品IDを埋め込む
   const url = `${location.origin}${location.pathname}?scan=${id}`;
-  QRCode.toCanvas(
-    document.getElementById('qrCanvas'),
-    url,
-    {width:200, margin:1, color:{dark:'#000000', light:'#ffffff'}},
-    err=>{ if(err) console.error(err); }
-  );
+
+  // toDataURL方式（GitHub Pages/Safari で確実に動く）
+  QRCode.toDataURL(url, {width:200, margin:2, color:{dark:'#000000',light:'#ffffff'}})
+    .then(dataUrl=>{
+      const canvas = document.getElementById('qrCanvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width=200; canvas.height=200;
+      const img = new Image();
+      img.onload=()=>ctx.drawImage(img,0,0,200,200);
+      img.src=dataUrl;
+    })
+    .catch(err=>{
+      console.error('QR生成エラー:',err);
+      alert('QRコードの生成に失敗しました。ページを再読み込みしてください。');
+    });
+
   document.getElementById('qrModal').classList.add('show');
 }
 function closeQR(){ document.getElementById('qrModal').classList.remove('show'); }
